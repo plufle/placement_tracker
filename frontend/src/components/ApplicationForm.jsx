@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
+import { CalendarIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -108,14 +109,20 @@ export function ApplicationForm({ onSubmit, initialData, onCancel }) {
                 <Label htmlFor="applied_date" className="text-right">
                     Date
                 </Label>
-                <Input
-                    id="applied_date"
-                    name="applied_date"
-                    type="date"
-                    value={formData.applied_date}
-                    onChange={handleChange}
-                    className="col-span-3"
-                />
+                <div className="col-span-3 relative">
+                    <Input
+                        id="applied_date"
+                        name="applied_date"
+                        type="date"
+                        value={formData.applied_date}
+                        onChange={handleChange}
+                        className="block w-full"
+                        onClick={(e) => e.target.showPicker && e.target.showPicker()}
+                    />
+                    <CalendarIcon
+                        className="absolute right-3 top-2.5 h-5 w-5 text-muted-foreground cursor-pointer pointer-events-none"
+                    />
+                </div>
             </div>
             <DialogFooter>
                 {onCancel && <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}
