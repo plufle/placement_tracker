@@ -250,6 +250,10 @@ export default function Profile() {
                         </CardContent>
                     </Card>
                 </TabsContent>
+
+                <TabsContent value="logs">
+                    <LogsTab />
+                </TabsContent>
             </Tabs>
         </div>
     );

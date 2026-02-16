@@ -11,7 +11,17 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from "@/components/ui/pagination";
+import {
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import { Loader2, RefreshCw, Search } from "lucide-react";
+import { fetchActivityLogs } from "@/lib/api";
 
 export function LogsTab() {
     const [logs, setLogs] = useState([]);
@@ -21,80 +31,28 @@ export function LogsTab() {
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState('all');
 
-    const fetchLogs = async () => {
+    const loadLogs = async () => {
         setLoading(true);
         try {
-            const queryParams = new URLSearchParams({
-                page,
-                limit: 10, // Requirement: Last 5 actions shown (minimum), let's show 10 per page
-                search,
-                filter
-            });
-            const response = await fetch(`/api/user/logs?${queryParams}`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } // If using bearer, or just cookie
-                // credentials: 'include' is handled by global fetch setup or axios if used. 
-                // Assuming relative path works with proxy or CORS setup.
-            });
-
-            // Note: Since we use HttpOnly cookies, we might not need Bearer header if credentials included.
-            // Let's rely on credentials: 'include' if configured globally, otherwise custom fetch.
-            // For now, assume global setup or simple fetch.
-            // Actually, in api.js we used credentials: 'include'. I should prob use that helper or ensure fetch uses it.
-            // I'll stick to standard fetch but ensure credentials.
-        } catch (error) {
-            console.error(error);
+            console.log("Fetching logs...", { page, search, filter });
+            const data = await fetchActivityLogs({ page, limit: 10, search, filter });
+            console.log("Logs fetched:", data);
+            setLogs(data.logs || []);
+            setTotalPages(data.totalPages || 1);
+        } catch (err) {
+            console.error("Failed to fetch logs:", err);
+        } finally {
+            setLoading(false);
         }
     };
 
-    // Better fetch implementation
     useEffect(() => {
-        const load = async () => {
-            setLoading(true);
-            try {
-                const res = await fetch(`http://localhost:5000/api/user/logs?page=${page}&limit=10&search=${search}&filter=${filter}`, {
-                    credentials: 'include'
-                });
-                const data = await res.json();
-                if (res.ok) {
-                    setLogs(data.logs);
-                    setTotalPages(data.totalPages);
-                }
-            } catch (err) {
-                console.error(err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        const timer = setTimeout(load, 300); // Debounce search
+        const timer = setTimeout(loadLogs, 300); // Debounce search
         return () => clearTimeout(timer);
     }, [page, search, filter]);
 
     const handleRefresh = () => {
-        // Trigger re-fetch
-        setPage(1); // Reset to page 1 on refresh/filter change usually good UX, or just refetch current
-        // For simplicity, just force update by toggling or calling load. 
-        // Since useEffect depends on state, we can't just call 'load'.
-        // I'll leave the dependency array logic to handle it.
-        // Actually, to FORCE refresh without changing filtering, I need a trigger.
-        // Let's just re-set page to 1 (if not already) or have a refresh counter.
-        const load = async () => {
-            setLoading(true);
-            try {
-                const res = await fetch(`http://localhost:5000/api/user/logs?page=${page}&limit=10&search=${search}&filter=${filter}`, {
-                    credentials: 'include'
-                });
-                const data = await res.json();
-                if (res.ok) {
-                    setLogs(data.logs);
-                    setTotalPages(data.totalPages);
-                }
-            } catch (err) {
-                console.error(err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        load();
+        loadLogs();
     };
 
     return (

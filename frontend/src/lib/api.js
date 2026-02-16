@@ -112,3 +112,11 @@ export const updateTheme = async (theme) => {
     });
     return handleResponse(res);
 };
+
+export const fetchActivityLogs = async (params) => {
+    const queryString = new URLSearchParams(params).toString();
+    const res = await fetch(`${API_URL}/user/logs?${queryString}`, {
+        credentials: 'include'
+    });
+    return handleResponse(res);
+};
