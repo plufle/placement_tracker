@@ -88,6 +88,9 @@ export function LogsTab() {
                             <SelectItem value="all">All Actions</SelectItem>
                             <SelectItem value="Login">Login</SelectItem>
                             <SelectItem value="Registration">Registration</SelectItem>
+                            <SelectItem value="Login Failed">Login Failed</SelectItem>
+                            <SelectItem value="Password Change">Password Change</SelectItem>
+                            <SelectItem value="Theme Change">Theme Change</SelectItem>
                             <SelectItem value="Application Created">Application Created</SelectItem>
                             <SelectItem value="Application Updated">Application Updated</SelectItem>
                             <SelectItem value="Profile Update">Profile Update</SelectItem>

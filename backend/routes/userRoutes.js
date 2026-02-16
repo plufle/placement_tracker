@@ -96,6 +96,35 @@ router.put('/profile', authMiddleware, async (req, res) => {
             });
         }
 
+        // ... existing validation ...
+
+        // 4. Password Update Logic
+        const { currentPassword, newPassword } = req.body;
+        if (newPassword) {
+            if (!currentPassword) {
+                return res.status(400).json({ message: 'Current password is required to set a new password' });
+            }
+
+            // Verify current password
+            const isMatch = await bcrypt.compare(currentPassword, currentUser.password);
+            if (!isMatch) {
+                return res.status(400).json({ message: 'Incorrect current password' });
+            }
+
+            // Hash new password
+            const salt = await bcrypt.genSalt(10);
+            const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+            // Update password in DB
+            await pool.query('UPDATE users SET password = ?, last_password_changed_at = NOW() WHERE id = ?', [hashedPassword, userId]);
+
+            await logActivity(req.user.id, 'Password Change', 'Changed account password');
+
+            // Invalidate session
+            res.clearCookie('token');
+            return res.json({ message: 'Password updated successfully. Please login again.', requireLogin: true });
+        }
+
         await pool.query(
             'UPDATE users SET name = ?, email = ?, college = ?, degree = ?, cgpa = ?, arrears_history = ?, standing_arrears = ? WHERE id = ?',
             [newName, newEmail, newCollege, newDegree, newCgpa, newHistory, newStanding, userId]

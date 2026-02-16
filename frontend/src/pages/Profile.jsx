@@ -8,11 +8,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LogsTab } from "@/components/LogsTab"; // Import LogsTab
+import { LogsTab } from "@/components/LogsTab";
+import { Info } from "lucide-react";
 
 export default function Profile() {
-    const { user, updateUser } = useAuth();
+    const { user, updateUser, logout } = useAuth();
     const [loading, setLoading] = useState(false);
+    const [showTooltip, setShowTooltip] = useState(false);
 
     // Profile State
     const [profileData, setProfileData] = useState({
@@ -68,15 +70,27 @@ export default function Profile() {
                 theme_preference: settingsData.theme
             };
             if (settingsData.newPassword) {
+                // Regex validation
+                const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+                if (!passwordRegex.test(settingsData.newPassword)) {
+                    toast.error("New password does not meet security requirements");
+                    setLoading(false);
+                    return;
+                }
                 data.currentPassword = settingsData.currentPassword;
                 data.newPassword = settingsData.newPassword;
             }
 
             const res = await updateProfile(data);
-            updateUser(res.user);
-            toast.success("Settings updated successfully");
 
-            setSettingsData(prev => ({ ...prev, currentPassword: "", newPassword: "" }));
+            if (res.requireLogin) {
+                toast.success("Password updated. Please login again.");
+                logout(); // This will clear context and redirect
+            } else {
+                updateUser(res.user);
+                toast.success("Settings updated successfully");
+                setSettingsData(prev => ({ ...prev, currentPassword: "", newPassword: "" }));
+            }
         } catch (error) {
             toast.error(error.message || "Failed to update settings");
         } finally {
@@ -233,7 +247,28 @@ export default function Profile() {
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="newPassword">New Password</Label>
+                                        <div className="flex items-center gap-2">
+                                            <Label htmlFor="newPassword">New Password</Label>
+                                            <div
+                                                className="relative"
+                                                onMouseEnter={() => setShowTooltip(true)}
+                                                onMouseLeave={() => setShowTooltip(false)}
+                                            >
+                                                <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                                                {showTooltip && (
+                                                    <div className="absolute bottom-full mb-2 left-0 w-64 p-2 bg-popover text-popover-foreground text-xs rounded border shadow-md z-50">
+                                                        Password must contain:
+                                                        <ul className="list-disc pl-4 mt-1 space-y-1">
+                                                            <li>At least 8 characters</li>
+                                                            <li>One uppercase letter</li>
+                                                            <li>One lowercase letter</li>
+                                                            <li>One number</li>
+                                                            <li>One special character (@$!%*?&)</li>
+                                                        </ul>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
                                         <Input
                                             id="newPassword"
                                             type="password"
